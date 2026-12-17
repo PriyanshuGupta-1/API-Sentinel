@@ -4,209 +4,150 @@ import Navbar from "../components/Navbar";
 import api from "../services/api";
 
 function Register() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-    const [name, setName] = useState("");
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
-    const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  const handleRegister = async (e) => {
+    e.preventDefault();
 
-const handleRegister = async () => {
-
-    if (!name.trim()) {
-        setError("Name is required");
-        return;
-    }
-
-    if (!email.trim()) {
-        setError("Email is required");
-        return;
-    }
-
-    if (!password.trim()) {
-        setError("Password is required");
-        return;
-    }
-
-    if (password.length < 6) {
-        setError("Password should be at least 6 characters");
-        return;
-    }
+    if (!name.trim()) return setError("Name is required");
+    if (!email.trim()) return setError("Email is required");
+    if (!password.trim()) return setError("Password is required");
+    if (password.length < 6) return setError("Password should be at least 6 characters");
 
     setError("");
     setSuccess("");
     setLoading(true);
 
     try {
+      const registerRes = await api.post("/auth/register", { name, email, password });
 
-        await api.post("/auth/register", {
-            name,
-            email,
-            password,
-        });
+      let token = registerRes.data?.token;
 
-        setSuccess("Registration Successful!");
+      if (!token) {
+        try {
+          const loginRes = await api.post("/auth/login", { email, password });
+          token = loginRes.data?.token;
+        } catch {
+          
+        }
+      }
 
-        setTimeout(() => {
-            navigate("/");
-        }, 1500);
-
+      if (token) {
+        localStorage.setItem("token", token);
+        setSuccess("Account created! Opening your dashboard...");
+        setTimeout(() => navigate("/dashboard", { replace: true }), 800);
+      } else {
+        setSuccess("Registration successful! Please log in to continue.");
+        setTimeout(() => navigate("/"), 1200);
+      }
     } catch (err) {
-
-        setError(
-            err.response?.data?.message || "Registration Failed"
-        );
-
+      setError(err.response?.data?.message || "Registration Failed");
     } finally {
-
-        setLoading(false);
-
+      setLoading(false);
     }
+  };
 
-};
+  return (
+    <>
+      <Navbar />
+      <div className="auth-full">
+        <section className="auth-showcase">
+          <span className="eyebrow">Quick Setup</span>
+          <h1 className="showcase-title">
+            Start monitoring your APIs in under a minute.
+          </h1>
+          <p className="showcase-text">
+            Add your REST endpoints, choose the expected HTTP status and check interval, and let API Sentinel track reliability for you.
+          </p>
 
-    return (
-        <>
-            <Navbar />
+          <div className="showcase-visual-wrap">
+            <svg className="showcase-svg" viewBox="0 0 520 225" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="10" width="500" height="205" rx="16" fill="#FFFFFF" stroke="#E5DFD3" strokeWidth="2" />
 
-            <div
-                style={{
-                    width: "330px",
-                    margin: "50px auto",
-                    padding: "20px",
-                    border: "1px solid #d1d5db",
-                    borderRadius: "5px",
-                }}
-            >
-                <h2
-                    style={{
-                        marginBottom: "20px",
-                        color: "#2d3748",
-                    }}
-                >
-                    Register
-                </h2>
+              <rect x="26" y="32" width="460" height="46" rx="10" fill="#FAF7F2" stroke="#E5DFD3" />
+              <circle cx="48" cy="55" r="6" fill="#1F7A4C" />
+              <text x="66" y="59" fill="#1C2430" fontSize="13" fontWeight="600" fontFamily="sans-serif">GET /api/payments/health</text>
+              <text x="415" y="59" fill="#1F7A4C" fontSize="12" fontWeight="700" fontFamily="sans-serif">200 OK</text>
 
-                {success && (
-                    <p
-                        style={{
-                            color: "green",
-                            marginBottom: "10px",
-                        }}
-                    >
-                        {success}
-                    </p>
-                )}
+              <rect x="26" y="90" width="460" height="46" rx="10" fill="#FAF7F2" stroke="#E5DFD3" />
+              <circle cx="48" cy="113" r="6" fill="#1F7A4C" />
+              <text x="66" y="117" fill="#1C2430" fontSize="13" fontWeight="600" fontFamily="sans-serif">POST /api/auth/verify</text>
+              <text x="415" y="117" fill="#1F7A4C" fontSize="12" fontWeight="700" fontFamily="sans-serif">200 OK</text>
 
-                {error && (
-                    <p
-                        style={{
-                            color: "red",
-                            marginBottom: "10px",
-                        }}
-                    >
-                        {error}
-                    </p>
-                )}
+              <rect x="26" y="148" width="460" height="46" rx="10" fill="#FDF1EC" stroke="#F4D2C6" />
+              <circle cx="48" cy="171" r="6" fill="#C85A32" />
+              <text x="66" y="175" fill="#1C2430" fontSize="13" fontWeight="600" fontFamily="sans-serif">GET /api/webhooks/sync</text>
+              <text x="408" y="175" fill="#C85A32" fontSize="12" fontWeight="700" fontFamily="sans-serif">503 ERR</text>
+            </svg>
+          </div>
+        </section>
 
-                <div style={{ marginBottom: "15px" }}>
-                    <label>Name</label>
+        <section className="auth-panel">
+          <form className="auth-form-box" onSubmit={handleRegister}>
+            <h2 className="page-title">Create account</h2>
+            <p className="page-subtitle" style={{ marginBottom: "26px" }}>
+              Set up your free API Sentinel workspace.
+            </p>
 
-                    <input
-                        type="text"
-                        placeholder="Enter your name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        style={{
-                            width: "100%",
-                            padding: "8px",
-                            marginTop: "5px",
-                            border: "1px solid #ccc",
-                            borderRadius: "4px",
-                            boxSizing: "border-box",
-                        }}
-                    />
-                </div>
+            {success && <div className="alert-success">{success}</div>}
+            {error && <div className="alert-error">{error}</div>}
 
-                <div style={{ marginBottom: "15px" }}>
-                    <label>Email</label>
-
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        style={{
-                            width: "100%",
-                            padding: "8px",
-                            marginTop: "5px",
-                            border: "1px solid #ccc",
-                            borderRadius: "4px",
-                            boxSizing: "border-box",
-                        }}
-                    />
-                </div>
-
-                <div style={{ marginBottom: "18px" }}>
-                    <label>Password</label>
-
-                    <input
-                        type="password"
-                        placeholder="Enter your password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        style={{
-                            width: "100%",
-                            padding: "8px",
-                            marginTop: "5px",
-                            border: "1px solid #ccc",
-                            borderRadius: "4px",
-                            boxSizing: "border-box",
-                        }}
-                    />
-                </div>
-
-                <button
-                    onClick={handleRegister}
-                    disabled={loading}
-                    style={{
-                        width: "100%",
-                        padding: "9px",
-                        backgroundColor: "#2d3748",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                    }}
-                >
-                    {loading ? "Registering..." : "Register"}
-                </button>
-
-                <p
-                    style={{
-                        marginTop: "15px",
-                        textAlign: "center",
-                        fontSize: "14px",
-                    }}
-                >
-                    Already have an account?{" "}
-                    <Link
-                        to="/"
-                        style={{
-                            color: "#2d3748",
-                            textDecoration: "none",
-                        }}
-                    >
-                        Login
-                    </Link>
-                </p>
+            <div className="field-group">
+              <label className="field-label" htmlFor="reg-name">Name</label>
+              <input
+                id="reg-name"
+                className="input"
+                type="text"
+                placeholder="Your full name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
             </div>
-        </>
-    );
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="reg-email">Email</label>
+              <input
+                id="reg-email"
+                className="input"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="reg-password">Password</label>
+              <input
+                id="reg-password"
+                className="input"
+                type="password"
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+              {loading ? "Registering..." : "Register"}
+            </button>
+
+            <p className="auth-footer">
+              Already have an account? <Link to="/">Login</Link>
+            </p>
+          </form>
+        </section>
+      </div>
+    </>
+  );
 }
 
 export default Register;

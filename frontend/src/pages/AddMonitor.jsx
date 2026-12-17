@@ -4,207 +4,186 @@ import Navbar from "../components/Navbar";
 import api from "../services/api";
 
 function AddMonitor() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const isEdit = !!id;
 
-    const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [method, setMethod] = useState("GET");
+  const [expectedStatus, setExpectedStatus] = useState(200);
+  const [interval, setInterval] = useState(5);
+  const [submitting, setSubmitting] = useState(false);
 
-    const { id } = useParams();
+  const token = localStorage.getItem("token");
 
-    const isEdit = !!id;
+  useEffect(() => {
+    if (isEdit) {
+      fetchMonitor();
+    }
+  }, []);
 
-    const [name, setName] = useState("");
-    const [url, setUrl] = useState("");
-    const [method, setMethod] = useState("GET");
-    const [expectedStatus, setExpectedStatus] = useState(200);
-    const [interval, setInterval] = useState(5);
+  const fetchMonitor = async () => {
+    try {
+      const response = await api.get(`/monitors/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const monitor = response.data;
+      setName(monitor.name);
+      setUrl(monitor.url);
+      setMethod(monitor.method);
+      setExpectedStatus(monitor.expectedStatus);
+      setInterval(monitor.interval);
+    } catch (err) {
+      console.log(err.response?.data || err.message);
+    }
+  };
 
-    const token = localStorage.getItem("token");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
 
-    useEffect(() => {
+    try {
+      const payload = {
+        name,
+        url,
+        method,
+        expectedStatus,
+        interval,
+      };
 
-        if (isEdit) {
-            fetchMonitor();
-        }
+      if (isEdit) {
+        await api.patch(`/monitors/${id}`, payload, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        alert("Monitor Updated Successfully");
+      } else {
+        await api.post("/monitors", payload, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        alert("Monitor Added Successfully");
+      }
 
-    }, []);
+      navigate("/dashboard");
+    } catch (err) {
+      alert(err.response?.data?.message || err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    const fetchMonitor = async () => {
+  return (
+    <>
+      <Navbar />
+      <div className="page-container">
+        <div style={{ marginBottom: "18px" }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => navigate("/dashboard")}
+          >
+            ← Back to Dashboard
+          </button>
+        </div>
 
-        try {
+        <form className="form-card" style={{ margin: "0 auto" }} onSubmit={handleSubmit}>
+          <h2 className="page-title" style={{ marginBottom: "18px" }}>
+            {isEdit ? "Edit Monitor" : "Add Monitor"}
+          </h2>
 
-            const response = await api.get(`/monitors/${id}`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+          <div className="field-group">
+            <label className="field-label" htmlFor="mon-name">
+              Monitor Name
+            </label>
+            <input
+              id="mon-name"
+              className="input"
+              placeholder="e.g. Payments API"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
 
-            const monitor = response.data;
+          <div className="field-group">
+            <label className="field-label" htmlFor="mon-url">
+              Endpoint URL
+            </label>
+            <input
+              id="mon-url"
+              className="input"
+              placeholder="https://api.example.com/health"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </div>
 
-            setName(monitor.name);
-            setUrl(monitor.url);
-            setMethod(monitor.method);
-            setExpectedStatus(monitor.expectedStatus);
-            setInterval(monitor.interval);
-
-        } catch (err) {
-
-            console.log(err.response?.data || err.message);
-
-        }
-
-    };
-
-    const handleSubmit = async () => {
-
-        try {
-
-            if (isEdit) {
-
-                await api.patch(
-                    `/monitors/${id}`,
-                    {
-                        name,
-                        url,
-                        method,
-                        expectedStatus,
-                        interval,
-                    },
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }
-                );
-
-                alert("Monitor Updated Successfully");
-
-            } else {
-
-                await api.post(
-                    "/monitors",
-                    {
-                        name,
-                        url,
-                        method,
-                        expectedStatus,
-                        interval,
-                    },
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }
-                );
-
-                alert("Monitor Added Successfully");
-
-            }
-
-            navigate("/dashboard");
-
-        } catch (err) {
-
-            alert(err.response?.data?.message || err.message);
-
-        }
-
-    };
-
-    return (
-        <>
-            <Navbar />
-
-            <div
-                style={{
-                    width: "420px",
-                    margin: "30px auto",
-                    border: "1px solid #ccc",
-                    padding: "20px",
-                    borderRadius: "5px",
-                }}
+          <div className="field-group">
+            <label className="field-label" htmlFor="mon-method">
+              HTTP Method
+            </label>
+            <select
+              id="mon-method"
+              className="select"
+              value={method}
+              onChange={(e) => setMethod(e.target.value)}
             >
+              <option>GET</option>
+              <option>POST</option>
+              <option>PUT</option>
+              <option>PATCH</option>
+              <option>DELETE</option>
+            </select>
+          </div>
 
-                <h2>
-
-                    {isEdit ? "Edit Monitor" : "Add Monitor"}
-
-                </h2>
-
-                <input
-                    placeholder="Monitor Name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    style={{
-                        width: "100%",
-                        marginBottom: "12px",
-                        padding: "8px",
-                    }}
-                />
-
-                <input
-                    placeholder="URL"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    style={{
-                        width: "100%",
-                        marginBottom: "12px",
-                        padding: "8px",
-                    }}
-                />
-
-                <select
-                    value={method}
-                    onChange={(e) => setMethod(e.target.value)}
-                    style={{
-                        width: "100%",
-                        marginBottom: "12px",
-                        padding: "8px",
-                    }}
-                >
-                    <option>GET</option>
-                    <option>POST</option>
-                    <option>PUT</option>
-                    <option>PATCH</option>
-                    <option>DELETE</option>
-                </select>
-
-                <input
-                    type="number"
-                    value={expectedStatus}
-                    onChange={(e) => setExpectedStatus(Number(e.target.value))}
-                    style={{
-                        width: "100%",
-                        marginBottom: "12px",
-                        padding: "8px",
-                    }}
-                />
-
-                <input
-                    type="number"
-                    value={interval}
-                    onChange={(e) => setInterval(Number(e.target.value))}
-                    style={{
-                        width: "100%",
-                        marginBottom: "12px",
-                        padding: "8px",
-                    }}
-                />
-
-                <button
-                    onClick={handleSubmit}
-                    style={{
-                        width: "100%",
-                        padding: "10px",
-                        cursor: "pointer",
-                    }}
-                >
-
-                    {isEdit ? "Update Monitor" : "Add Monitor"}
-
-                </button>
-
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="mon-status">
+                Expected Status
+              </label>
+              <input
+                id="mon-status"
+                className="input"
+                type="number"
+                value={expectedStatus}
+                onChange={(e) => setExpectedStatus(Number(e.target.value))}
+              />
             </div>
-        </>
-    );
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="mon-interval">
+                Interval (min)
+              </label>
+              <input
+                id="mon-interval"
+                className="input"
+                type="number"
+                value={interval}
+                onChange={(e) => setInterval(Number(e.target.value))}
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-primary btn-full"
+            disabled={submitting}
+          >
+            {submitting
+              ? "Saving..."
+              : isEdit
+                ? "Update Monitor"
+                : "Add Monitor"}
+          </button>
+        </form>
+      </div>
+    </>
+  );
 }
 
 export default AddMonitor;
