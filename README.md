@@ -1,6 +1,6 @@
 # API Sentinel
 
-**Live Demo:** https://api-sentinel-static.onrender.com  
+**Live Demo:** https://api-sentinel-1-xmb1.onrender.com
 **Backend API:** https://api-sentinel-79z4.onrender.com
 
 > **Note:** Hosted on Render with MongoDB Atlas. Free-tier instances may take a few seconds on the first request due to cold starts.
